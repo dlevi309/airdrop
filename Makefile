@@ -2,7 +2,7 @@ TARGET := airdrop
 
 SRC    := src/main.m
 CFLAGS := -Wall -O3 -fobjc-arc
-LDLIBS := -F /System/Library/PrivateFrameworks/ -framework Sharing
+LDLIBS := -F . -framework Sharing
 
 SIGN   := ldid -Sent.xml
 STRIP  := strip -rSx -no_code_signature_warning

@@ -10,7 +10,7 @@
 CFMutableArrayRef discovered;
 
 NSString *name;
-NSMutableArray *files;
+NSMutableArray *urls;
 bool foundNode = false;
 
 void airdropBrowserCallBack(SFBrowserRef browser, SFNodeRef node, CFStringRef protocol, SFBrowserFlags flags, SFBrowserError error, void *info) {
@@ -78,7 +78,7 @@ void airdropSendBrowserCallback(SFBrowserRef browser, SFNodeRef node, CFStringRe
         if (foundNode == false && ([(__bridge_transfer NSString *)SFNodeCopyComputerName(node) isEqualToString:name] || [(__bridge_transfer NSString *)SFNodeCopyRealName(node) isEqualToString:name])) {
             foundNode = true;
             SFOperationRef operation = SFOperationCreate(kCFAllocatorDefault, kSFOperationKindSender);
-            SFOperationSetProperty(operation, kSFOperationItemsKey, (__bridge CFArrayRef)files);
+            SFOperationSetProperty(operation, kSFOperationItemsKey, (__bridge CFArrayRef)urls);
             SFOperationSetProperty(operation, kSFOperationNodeKey, node);
             SFOperationContext context = {};
             SFOperationSetDispatchQueue(operation, dispatch_get_main_queue());
@@ -90,6 +90,20 @@ void airdropSendBrowserCallback(SFBrowserRef browser, SFNodeRef node, CFStringRe
     CFRelease(children);
 }
 
+static NSURL *urlForArgument(const char *argument) {
+    NSString *str = [NSString stringWithUTF8String:argument];
+    if (str == nil) return nil;
+
+    // try file
+    if ([[NSFileManager defaultManager] fileExistsAtPath:str]) {
+        return [NSURL fileURLWithPath:str];
+    }
+
+    // try url
+    NSURL *url = [NSURL URLWithString:str];
+    return url.scheme.length ? url : nil;
+}
+
 int send(int argc, char **argv) {
     if (argc < 3) {
         fprintf(stderr, "Usage: airdrop send [reciever] <files>\n");
@@ -97,12 +111,16 @@ int send(int argc, char **argv) {
     }
 
     name = [NSString stringWithUTF8String:argv[1]];
-
-    files = [[NSMutableArray alloc] init];
+    urls = [[NSMutableArray alloc] init];
 
     for (int i = 2; i < argc; i++) {
-        if ([[NSFileManager defaultManager] fileExistsAtPath:[NSString stringWithUTF8String:argv[i]]]) [files addObject:[NSURL fileURLWithPath:[NSString stringWithUTF8String:argv[i]]]];
-        else [files addObject:[NSURL URLWithString:[NSString stringWithUTF8String:argv[i]]]];
+        // find local file if exists, else parse url
+        NSURL *url = urlForArgument(argv[i]);
+        if (url == nil) {
+            fprintf(stderr, "airdrop: '%s' is not an existing file or a valid URL\n", argv[i]);
+            return 1;
+        }
+        [urls addObject:url];
     }
 
     SFBrowserRef browser = SFBrowserCreate(kCFAllocatorDefault, kSFBrowserKindAirDrop);

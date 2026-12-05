@@ -106,7 +106,7 @@ static NSURL *urlForArgument(const char *argument) {
 
 int send(int argc, char **argv) {
     if (argc < 3) {
-        fprintf(stderr, "Usage: airdrop send [reciever] <files>\n");
+        fprintf(stderr, "Usage: airdrop send <receiver> <file-or-url> [file-or-url ...]\n");
         return 1;
     }
 

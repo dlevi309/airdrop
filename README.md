@@ -56,6 +56,7 @@ airdrop send 01234567-89AB-CDEF-0123-456789ABCDEF photo.png notes/report.pdf
 ```
 
 - Arguments that match an existing path are sent as files.
+- Any other argument is sent as a URL, and must include a scheme (for example `https://example.com` or `github://`).
 
 Transfer progress is printed in bytes as the transfer runs. The command exits once the transfer finishes, and returns a non-zero status if it is declined or fails.
 
